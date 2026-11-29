@@ -1,0 +1,425 @@
+diff --git a/Makefile b/Makefile
+index b7b8274..937dd99 100644
+--- a/Makefile
++++ b/Makefile
+@@ -3,6 +3,7 @@
+ #   make image                      build the Docker image with the command-line tools
+ #   make run CONFIG=config/x.yaml   run the pipeline
+ #   make test                       synthetic v5.5 test (entry: counts, no Docker needed)
++#   make test-timecourse            single-replicate time-course trial layout
+ 
+ CONFIG   ?= config/config.yaml
+ CORES    ?= 4
+@@ -10,7 +11,7 @@ IMAGE    ?= rnaseq-tools:latest
+ PLATFORM ?=
+ SMK       = uv run snakemake -s workflow/Snakefile --cores $(CORES)
+ 
+-.PHONY: help setup setup-python setup-r image run dryrun report test test-data clean-test dag
++.PHONY: help setup setup-python setup-r image run dryrun report test test-timecourse test-data clean-test dag
+ 
+ help:
+ 	@grep -E '^#   make' Makefile | sed 's/^#   //'
+@@ -46,5 +47,9 @@ test:
+ 	$(SMK) --configfile test/config_test.yaml
+ 	@echo "Test report: $$(ls results_test/report/*.html)"
+ 
++test-timecourse:
++	$(SMK) --configfile test/config_timecourse.yaml
++	@echo "Test report: $$(ls results_test_timecourse/report/*.html)"
++
+ clean-test:
+-	rm -rf results_test
++	rm -rf results_test results_test_timecourse
+diff --git a/README.md b/README.md
+index cd2f581..33523c5 100644
+--- a/README.md
++++ b/README.md
+@@ -103,6 +103,7 @@ from file names:
+ | `strain` | ✔ | e.g. `WT`, `mutA`, `Mon-Clo` |
+ | `treatment` | ✔ | e.g. `control`, `treated`, `cyt` |
+ | `replicate` | ✔ | 1, 2, 3 … |
++| `time` | | optional time point, e.g. `0h`, `24h`, `3d` (ordered numerically; see below) |
+ | `file` | bam/fastq | path to BAM / FASTQ (R1) or per-sample count file |
+ | `file2` | paired FASTQ | R2 |
+ | `counts_column` | counts | column name in the Plasmidsaurus matrix (defaults to `sample`) |
+@@ -120,6 +121,25 @@ deg:
+     - {name: mutA_vs_WT,         variable: strain,    test: mutA,    reference: WT}
+ ```
+ 
++### Time courses
++
++Put the condition in `treatment` and the time point in `time`, never both in one column:
++
++| sample | strain | treatment | time | replicate |
++|---|---|---|---|---|
++| LSXZB2_1 | YinD | control | 0h | 1 |
++| LSXZB2_4 | YinD | dark | 24h | 1 |
++
++When `time` is present, the report colours PCA points by time, orders heatmap columns by
++treatment then time (instead of clustering them), and plots genes of interest as lines over time.
++
++Which design to use:
++- **Replicated experiment:** `~ group` gives one coefficient per treatment × time. Contrasts can
++  then compare any two conditions, e.g. `{variable: group, test: YinD_dark_24h, reference: YinD_control_24h}`.
++- **Single-replicate trial:** use `~ treatment + time`. This is the only model that leaves residual
++  degrees of freedom. It estimates one dark effect adjusted for time, plus time effects. The report
++  marks such runs as **exploratory**, and `~ group` stops with an explanation instead of crashing.
++
+ ---
+ 
+ ## 5. Reference files (sequencing vault)
+diff --git a/analysis/R/plots.R b/analysis/R/plots.R
+index 48b07ec..a3b4e10 100644
+--- a/analysis/R/plots.R
++++ b/analysis/R/plots.R
+@@ -177,6 +177,17 @@ plot_goi_expression <- function(long, ss, x = "group", color_by = "treatment") {
+     theme_lab() + theme(axis.text.x = element_text(angle = 30, hjust = 1))
+ }
+ 
++# Time course: one line per treatment (mean of replicates), points = samples
++plot_goi_timecourse <- function(long, ss, time = "time", color_by = "treatment") {
++  ggplot(long, aes(.data[[time]], log2_norm, colour = .data[[color_by]], group = .data[[color_by]])) +
++    stat_summary(fun = mean, geom = "line", linewidth = 0.8) +
++    geom_point(size = 2.6, position = position_dodge(width = 0.15)) +
++    facet_wrap(~gene, scales = "free_y") +
++    scale_colour_manual(values = level_colors(ss[[color_by]]), name = color_by) +
++    labs(x = time, y = "log2(normalised count + 1)") +
++    theme_lab()
++}
++
+ plot_tg_scatter <- function(wide, tg_col, goi_cols, ss, color_by = "group") {
+   d <- do.call(rbind, lapply(goi_cols, function(g) {
+     r <- suppressWarnings(cor.test(wide[[tg_col]], wide[[g]], method = "spearman", exact = FALSE))
+diff --git a/analysis/R/run_deseq.R b/analysis/R/run_deseq.R
+index 125a95b..954b829 100644
+--- a/analysis/R/run_deseq.R
++++ b/analysis/R/run_deseq.R
+@@ -69,6 +69,19 @@ for (ct in cfg$deg$contrasts) {  # first contrast on a variable sets its referen
+   }
+ }
+ 
++mm <- model.matrix(design, cd)
++if (qr(mm)$rank < ncol(mm)) {
++  stop("Design '", cfg$deg$design, "' is not full rank (some variables are confounded, e.g. a time point ",
++       "that exists for only one treatment combined with an interaction). Simplify deg.design.")
++}
++if (nrow(mm) - ncol(mm) < 1) {
++  stop("Design '", cfg$deg$design, "' leaves no residual degrees of freedom (", nrow(mm), " samples, ",
++       ncol(mm), " coefficients): every condition has a single sample, so dispersion cannot be estimated. ",
++       "Use an additive design, e.g. '~ treatment + time', instead of '~ group'.")
++}
++if (nrow(mm) - ncol(mm) < 3) {
++  message("WARNING: only ", nrow(mm) - ncol(mm), " residual degree(s) of freedom - results are exploratory.")
++}
+ dds <- DESeqDataSetFromMatrix(cts[keep, , drop = FALSE], colData = cd, design = design)
+ dds <- DESeq(dds, quiet = TRUE)
+ 
+@@ -151,6 +164,7 @@ write_tsv_base(do.call(rbind, summ), out_path(cfg, "deseq", "summary.tsv"))
+ writeLines(c(
+   paste("n_genes_total", nrow(cts), sep = "\t"),
+   paste("n_genes_kept", sum(keep), sep = "\t"),
++  paste("residual_df", nrow(mm) - ncol(mm), sep = "\t"),
+   paste("DESeq2", as.character(packageVersion("DESeq2")), sep = "\t"),
+   paste("R", R.version.string, sep = "\t")
+ ), out_path(cfg, "deseq", "run_info.tsv"))
+diff --git a/analysis/R/utils.R b/analysis/R/utils.R
+index 89378f7..130338b 100644
+--- a/analysis/R/utils.R
++++ b/analysis/R/utils.R
+@@ -43,6 +43,16 @@ resolve_genes <- function(query, ann) {
+   setNames(hits, query)
+ }
+ 
++# Order time labels numerically: 30min < 6h < 24h < 3d (unparseable labels keep samplesheet order)
++time_levels <- function(x) {
++  u <- unique(as.character(x))
++  num <- suppressWarnings(as.numeric(sub("^([0-9.]+).*$", "\\1", u)))
++  unit <- tolower(sub("^[0-9.]+\\s*", "", u))
++  mult <- ifelse(grepl("^(m|min)", unit), 1 / 60, ifelse(grepl("^d", unit), 24, ifelse(grepl("^w", unit), 168, 1)))
++  if (any(is.na(num))) return(u)
++  u[order(num * mult)]
++}
++
+ # ---- Visual system ---------------------------------------------------------------------
+ # Categorical slots in fixed order (validated palette, colorblind-safe for adjacent pairs).
+ PAL_CAT <- c("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
+diff --git a/analysis/_contrast.qmd b/analysis/_contrast.qmd
+index de0b5f5..be4fb55 100644
+--- a/analysis/_contrast.qmd
++++ b/analysis/_contrast.qmd
+@@ -47,9 +47,10 @@ save_fig(plot_ma(tab, title = cn), paste0("ma_", cn), height = 5)
+ #| fig-width: 9
+ top <- head(tab$gene_id[tab$direction != "ns"], cfg$deg$top_n_heatmap)
+ if (length(top) >= 2) {
+-  m <- zscore_rows(vmat[top, , drop = FALSE])
++  m <- zscore_rows(vmat[top, sample_ord, drop = FALSE])
+   rownames(m) <- label_of(rownames(m))
+   draw_heatmap(m, paste0("heatmap_", cn), sample_annotation(ss, heat_vars), color = HEAT_DIV,
++               cluster_cols = cluster_samples,
+                breaks = seq(-3, 3, length.out = 102), fontsize_row = 7, show_rownames = length(top) <= 80,
+                main = sprintf("Top %d DE genes (row z-score of VST counts)", length(top)), width = 9, height = 9)
+ } else {
+diff --git a/analysis/_transgene.qmd b/analysis/_transgene.qmd
+index 590285e..f31dea3 100644
+--- a/analysis/_transgene.qmd
++++ b/analysis/_transgene.qmd
+@@ -8,7 +8,7 @@ Each point is a sample; Spearman correlation across all samples. Samples without
+ wide <- data.frame(sample = colnames(norm), check.names = FALSE)
+ wide[[label_of(tg)]] <- log2(norm[tg, ] + 1)
+ for (g in goi_ok) wide[[label_of(g)]] <- log2(norm[g, ] + 1)
+-wide <- cbind(wide, ss[match(wide$sample, ss$sample), c("group", heat_vars), drop = FALSE])
++wide <- cbind(wide, ss[match(wide$sample, ss$sample), unique(c("group", "treatment", heat_vars)), drop = FALSE])
+ save_fig(plot_tg_scatter(wide, label_of(tg), label_of(goi_ok), ss, color_by = "group"),
+          paste0("transgene_vs_goi_", make.names(label_of(tg))), width = 11,
+          height = max(3.8, 3.6 * ceiling(length(goi_ok) / 2)))
+@@ -22,7 +22,7 @@ save_fig(plot_tg_scatter(wide, label_of(tg), label_of(goi_ok), ss, color_by = "g
+ ratio <- do.call(rbind, lapply(goi_ok, function(g)
+   data.frame(gene = paste0(label_of(g), " / ", label_of(tg)), sample = colnames(norm),
+              log2_norm = log2((norm[g, ] + 1) / (norm[tg, ] + 1)))))
+-ratio <- cbind(ratio, ss[match(ratio$sample, ss$sample), c("group", heat_vars), drop = FALSE])
++ratio <- cbind(ratio, ss[match(ratio$sample, ss$sample), unique(c("group", "treatment", heat_vars)), drop = FALSE])
+ save_fig(plot_goi_expression(ratio, ss, x = "group", color_by = color_by) + labs(y = "log2 ratio (GOI / transgene)"),
+          paste0("ratio_goi_transgene_", make.names(label_of(tg))), width = 11, height = 3.8)
+ ```
+diff --git a/analysis/report.qmd b/analysis/report.qmd
+index 76d7262..6b617b1 100644
+--- a/analysis/report.qmd
++++ b/analysis/report.qmd
+@@ -37,6 +37,8 @@ FIG_DIR <- out_path(cfg, "figures")
+ ss <- read_tsv_base(out_path(cfg, "samplesheet.validated.tsv"), colClasses = "character")
+ ss$replicate <- factor(ss$replicate)
+ for (v in c("strain", "treatment", "group")) ss[[v]] <- factor(ss[[v]], levels = unique(ss[[v]]))
++has_time <- "time" %in% names(ss)
++if (has_time) ss$time <- factor(ss$time, levels = time_levels(ss$time))
+ qc <- read_tsv_base(out_path(cfg, "deseq", "qc_metrics.tsv"))
+ ann <- read_tsv_base(out_path(cfg, "annotation", "gene_annotation.tsv"), colClasses = "character")
+ counts <- read_tsv_base(out_path(cfg, "counts", "counts.tsv"))
+@@ -58,9 +60,15 @@ tg_ids <- resolve_genes(cfg$genes_of_interest$transgenes, ann)
+ goi_ids <- resolve_genes(cfg$genes_of_interest$goi, ann)
+ highlight <- c(tg_ids, goi_ids); highlight <- highlight[!is.na(highlight)]
+ interactive <- isTRUE(cfg$report$interactive)
+-color_by <- if ("treatment" %in% names(ss)) "treatment" else "group"
+-shape_by <- if ("strain" %in% names(ss)) "strain" else "group"
+-heat_vars <- intersect(c("strain", "treatment"), names(ss))
++# defaults: time courses colour by time and shape by treatment; override with report.color_by / shape_by
++color_by <- cfg$report$color_by %||% (if (has_time) "time" else "treatment")
++shape_by <- cfg$report$shape_by %||% (if (has_time) "treatment" else "strain")
++heat_vars <- intersect(c("strain", "treatment", "time"), names(ss))
++heat_vars <- heat_vars[vapply(heat_vars, function(v) length(unique(ss[[v]])) > 1, logical(1))]
++if (!length(heat_vars)) heat_vars <- "group"
++# time courses: heatmap columns ordered treatment -> time instead of clustered
++sample_ord <- if (has_time) ss$sample[order(ss$treatment, ss$time)] else ss$sample
++cluster_samples <- !has_time
+ 
+ dt <- function(d, ...) DT::datatable(d, rownames = FALSE, filter = "top", extensions = "Buttons",
+                                      options = list(pageLength = 10, scrollX = TRUE, dom = "Bfrtip",
+@@ -80,6 +88,16 @@ dt <- function(d, ...) DT::datatable(d, rownames = FALSE, filter = "top", extens
+ **Design:** `r cfg$deg$design`
+ :::
+ 
++```{r low-df}
++#| results: asis
++rdf <- suppressWarnings(as.numeric(run_info$v[run_info$k == "residual_df"]))
++if (length(rdf) && !is.na(rdf) && rdf < 3) {
++  cat('\n::: {.callout-important}\n**Exploratory analysis:** the design leaves only', rdf,
++      'residual degree(s) of freedom (few or no replicates). Treat p-values and DE calls as a ranking',
++      'for follow-up, not as confirmed results.\n:::\n')
++}
++```
++
+ ```{r overview-cards}
+ #| results: asis
+ cards <- c(
+@@ -96,7 +114,7 @@ cat('<div class="kpi-row">', paste(cards, collapse = ""), "</div>")
+ ```
+ 
+ ```{r sample-table}
+-show_cols <- intersect(c("sample", "strain", "treatment", "replicate", "group", "counts_column", "file"), names(ss))
++show_cols <- intersect(c("sample", "strain", "treatment", "time", "replicate", "group", "counts_column", "file"), names(ss))
+ show_cols <- show_cols[vapply(show_cols, function(c) any(nzchar(as.character(ss[[c]]))), logical(1))]
+ kable(ss[, show_cols], caption = "Samplesheet")
+ ```
+@@ -244,9 +262,10 @@ for (cn in names(degs)) {
+ n_each <- max(5, ceiling(cfg$deg$top_n_heatmap / length(degs)))
+ top <- unique(unlist(lapply(degs, function(t) head(t$gene_id[t$direction != "ns"], n_each))))
+ if (length(top) >= 2) {
+-  m <- zscore_rows(vmat[top, , drop = FALSE])
++  m <- zscore_rows(vmat[top, sample_ord, drop = FALSE])
+   rownames(m) <- label_of(rownames(m))
+   draw_heatmap(m, "heatmap_top_de_all_contrasts", sample_annotation(ss, heat_vars), color = HEAT_DIV,
++               cluster_cols = cluster_samples,
+                breaks = seq(-3, 3, length.out = 102), show_rownames = length(top) <= 80, fontsize_row = 7,
+                main = sprintf("Top %d DE genes per contrast (row z-score of VST counts)", n_each),
+                width = 9, height = 9)
+@@ -263,8 +282,9 @@ extra <- resolve_genes(cfg$genes_of_interest$extra_heatmap_genes, ann)
+ extra <- extra[!is.na(extra) & extra %in% rownames(vmat)]
+ if (length(extra) >= 2) {
+   cat("\n### Custom gene set\n\n")
+-  m <- zscore_rows(vmat[extra, , drop = FALSE]); rownames(m) <- label_of(rownames(m))
++  m <- zscore_rows(vmat[extra, sample_ord, drop = FALSE]); rownames(m) <- label_of(rownames(m))
+   draw_heatmap(m, "heatmap_custom_genes", sample_annotation(ss, heat_vars), color = HEAT_DIV,
++               cluster_cols = cluster_samples,
+                breaks = seq(-3, 3, length.out = 102), main = "Custom gene set (row z-score)")
+ }
+ ```
+@@ -292,8 +312,10 @@ if (length(genes_plot)) {
+   long <- do.call(rbind, lapply(genes_plot, function(g)
+     data.frame(gene = label_of(g), sample = colnames(norm), log2_norm = log2(norm[g, ] + 1))))
+   long$gene <- factor(long$gene, levels = unique(label_of(genes_plot)))
+-  long <- cbind(long, ss[match(long$sample, ss$sample), c("group", heat_vars), drop = FALSE])
+-  save_fig(plot_goi_expression(long, ss, x = "group", color_by = color_by), "goi_expression",
++  long <- cbind(long, ss[match(long$sample, ss$sample), unique(c("group", "treatment", heat_vars)), drop = FALSE])
++  p <- if (has_time) plot_goi_timecourse(long, ss, time = "time", color_by = "treatment") else
++    plot_goi_expression(long, ss, x = "group", color_by = color_by)
++  save_fig(p, "goi_expression",
+            width = 11, height = max(3.5, 3.2 * ceiling(length(genes_plot) / 3)))
+ }
+ ```
+diff --git a/config/config.yaml b/config/config.yaml
+index 24e5c31..532a022 100644
+--- a/config/config.yaml
++++ b/config/config.yaml
+@@ -87,7 +87,10 @@ qc:
+ # Differential expression (DESeq2)
+ # -----------------------------------------------------------------------------
+ deg:
+-  design: "~ strain + treatment"   # any samplesheet columns; 'group' = strain_treatment is auto-built
++  design: "~ strain + treatment"   # any samplesheet columns; 'group' = strain_treatment(_time) is auto-built
++                                   # time course: add a 'time' column (0h, 24h, ...) and use e.g.
++                                   #   "~ treatment + time"  (works even without replicates)
++                                   #   "~ group"             (needs replicates; one coefficient per condition)
+   contrasts:
+     - name: "treated_vs_control"
+       variable: treatment
+@@ -124,3 +127,5 @@ enrichment:
+ report:
+   title: "Bulk RNA-seq report"
+   interactive: true          # plotly volcano + searchable tables
++  # color_by: time           # optional overrides for PCA colour / shape (any samplesheet column)
++  # shape_by: treatment
+diff --git a/test/config_timecourse.yaml b/test/config_timecourse.yaml
+new file mode 100644
+index 0000000..ac10192
+--- /dev/null
++++ b/test/config_timecourse.yaml
+@@ -0,0 +1,80 @@
++# Time-course trial test: 1 strain, control 0/24/48h + dark 24/48/72h, ONE replicate each
++# (mirrors the wet-lab trial layout; reuses the synthetic matrix, so the biology is meaningless)
++#   make test-timecourse
++
++project:
++  name: "TEST_timecourse_trial"
++  author: "rnaseq-template CI"
++  description: "Synthetic 2 strains x 2 treatments x 3 replicates; planted DE genes, transgene and GO terms"
++
++entry: counts
++outdir: results_test_timecourse
++
++genome:
++  version: "v5.5"
++  fasta: ""
++  gtf: ""
++  star_index: ""
++  transgene_fasta: ""
++  transgene_gtf: ""
++
++inputs:
++  samplesheet: test/data/samplesheet_timecourse.tsv
++  counts_matrix: test/data/plasmidsaurus_counts.tsv
++  counts_id_column: "gene_id"
++  drop_missing_samples: true
++
++processing:
++  paired: false
++  strandedness: 1
++  threads: 2
++  umi:
++    enabled: false
++
++tools:
++  runner: local
++
++annotation:
++  gene_name_file: test/data/geneName_v6.1_test.txt
++  v5_to_v6_mapping: test/data/master_mapping_v5_to_v6.csv
++  mapping_filter: "safe_to_automate"
++
++qc:
++  min_counts: 10
++  min_samples: 2
++  organelle_patterns: {}
++
++deg:
++  design: "~ treatment + time"   # additive: the only estimable model without replicates
++  contrasts:
++    - name: "dark_vs_control"      # dark effect, adjusted for time (pooled over 24h/48h)
++      variable: treatment
++      test: "dark"
++      reference: "control"
++    - name: "48h_vs_0h"
++      variable: time
++      test: "48h"
++      reference: "0h"
++  fdr: 0.05
++  lfc: 1
++  shrinkage: apeglm
++  top_n_labels: 12
++  top_n_heatmap: 40
++
++genes_of_interest:
++  transgenes: ["TG_mVenus"]
++  goi: ["Cre01.g000050", "GOI2NAME"]
++  extra_heatmap_genes: ["TG_mVenus", "Cre01.g000050", "GOI2NAME", "Cre11.g004300", "Cre05.g001250", "SHARED1"]
++
++enrichment:
++  enabled: false
++  go_term2gene: test/data/go_term2gene_test.tsv
++  kegg: false
++  gsea: true
++  min_size: 10
++  max_size: 500
++  pvalue_cutoff: 0.05
++
++report:
++  title: "Bulk RNA-seq report: time-course trial test"
++  interactive: true
+diff --git a/test/data/samplesheet_timecourse.tsv b/test/data/samplesheet_timecourse.tsv
+new file mode 100644
+index 0000000..2288286
+--- /dev/null
++++ b/test/data/samplesheet_timecourse.tsv
+@@ -0,0 +1,7 @@
++sample	strain	treatment	time	replicate	file	counts_column
++LSXZB2_1	YinD	control	0h	1		TST9QX_1
++LSXZB2_2	YinD	control	24h	1		TST9QX_2
++LSXZB2_3	YinD	control	48h	1		TST9QX_3
++LSXZB2_4	YinD	dark	24h	1		TST9QX_4
++LSXZB2_5	YinD	dark	48h	1		TST9QX_5
++LSXZB2_6	YinD	dark	72h	1		TST9QX_6
+diff --git a/workflow/scripts/validate_samplesheet.py b/workflow/scripts/validate_samplesheet.py
+index 1e2e76b..836a712 100644
+--- a/workflow/scripts/validate_samplesheet.py
++++ b/workflow/scripts/validate_samplesheet.py
+@@ -2,8 +2,9 @@
+ """Validate the samplesheet against the config and write a cleaned copy.
+ 
+ Required columns: sample, strain, treatment, replicate (+ file and/or counts_column).
++Optional 'time' column (e.g. 0h, 24h, 48h) for time courses.
+ Extra columns (batch, date, ...) are kept and can be used in the design formula.
+-Adds 'group' = strain_treatment.
++Adds 'group' = strain_treatment (+ _time when a time column is present).
+ """
+ from __future__ import annotations
+ 
+@@ -90,6 +91,11 @@ def main() -> None:
+     dropped.to_csv(Path(a.out).parent / "dropped_samples.tsv", sep="\t", index=False)
+ 
+     ss["group"] = ss["strain"] + "_" + ss["treatment"]
++    if "time" in ss.columns:
++        empty_t = ss.loc[ss["time"].str.strip() == "", "sample"].tolist()
++        if empty_t:
++            errors.append(f"'time' column present but empty for samples: {empty_t}")
++        ss["group"] = ss["group"] + "_" + ss["time"]
+ 
+     # ---- design & contrasts -------------------------------------------------------
+     design_vars = re.findall(r"[A-Za-z_.][A-Za-z0-9_.]*", cfg["deg"]["design"].replace("~", " "))
