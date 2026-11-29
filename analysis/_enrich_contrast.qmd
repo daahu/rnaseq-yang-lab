@@ -1,0 +1,26 @@
+### `r cn`
+
+```{r}
+ed <- do.call(rbind, lapply(efiles, function(f) read_tsv_base(out_path(cfg, "enrichment", f))))
+ep <- plot_enrichment(ed, n = 10, title = cn)
+eh <- 1.2 + 0.28 * sum(vapply(split(ed, ed$analysis), function(x) min(nrow(x), 10L), integer(1)))
+```
+
+```{r}
+#| fig-height: !expr eh
+#| fig-width: 10
+if (!is.null(ep)) save_fig(ep, paste0("enrichment_", cn), width = 10, height = eh)
+```
+
+```{r}
+#| results: asis
+cut <- cfg$enrichment$pvalue_cutoff %||% 0.05
+sig <- ed[!is.na(ed$padj) & ed$padj < cut, ]
+if (nrow(sig)) {
+  sig$genes <- ifelse(nchar(sig$genes) > 120, paste0(substr(sig$genes, 1, 117), "..."), sig$genes)
+  print(kable(sig[, c("analysis", "term_id", "term_name", "count", "set_size", "padj", "genes")],
+              digits = 4, row.names = FALSE, caption = paste("Significant terms:", cn)))
+} else {
+  cat("\nNo term with adjusted p <", cut, "\n")
+}
+```

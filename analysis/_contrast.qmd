@@ -1,0 +1,73 @@
+### `r cn`
+
+```{r}
+ct_info <- summ[summ$contrast == cn, ]
+```
+
+**`r ct_info$test`** vs **`r ct_info$reference`** (`r ct_info$variable`) ·
+`r ct_info$up` up · `r ct_info$down` down · `r ct_info$n_tested` genes tested · shrinkage: `r ct_info$shrinkage`
+
+::: {.panel-tabset}
+
+#### Volcano
+
+```{r}
+#| fig-height: 6
+#| fig-width: 8.5
+p <- plot_volcano(tab, fdr, lfc, n_label = cfg$deg$top_n_labels, highlight = highlight,
+                  title = paste0(ct_info$test, " vs ", ct_info$reference))
+save_fig(p, paste0("volcano_", cn), width = 8.5, height = 6)
+```
+
+```{r}
+#| eval: !expr interactive
+d <- tab[!is.na(tab$padj), ]
+d$mlog10 <- -log10(pmax(d$padj, 1e-300))
+d$hover <- sprintf("%s<br>%s<br>log2FC %.2f<br>padj %.2g<br>baseMean %.0f", d$gene_label, d$gene_id,
+                   d$log2FoldChange, d$padj, d$baseMean)
+plotly::plot_ly(d, x = ~log2FoldChange, y = ~mlog10, color = ~direction, colors = dir_colors,
+                text = ~hover, hoverinfo = "text", type = "scatter", mode = "markers",
+                marker = list(size = 6, opacity = 0.75), height = 480) |>
+  plotly::layout(title = list(text = "Interactive volcano (hover for gene)", font = list(size = 13)),
+                 xaxis = list(title = "log2 fold change (shrunk)"), yaxis = list(title = "-log10 adjusted p"))
+```
+
+#### MA plot
+
+```{r}
+#| fig-height: 5
+save_fig(plot_ma(tab, title = cn), paste0("ma_", cn), height = 5)
+```
+
+#### Heatmap
+
+```{r}
+#| out-width: "80%"
+#| fig-height: 9
+#| fig-width: 9
+top <- head(tab$gene_id[tab$direction != "ns"], cfg$deg$top_n_heatmap)
+if (length(top) >= 2) {
+  m <- zscore_rows(vmat[top, , drop = FALSE])
+  rownames(m) <- label_of(rownames(m))
+  draw_heatmap(m, paste0("heatmap_", cn), sample_annotation(ss, heat_vars), color = HEAT_DIV,
+               breaks = seq(-3, 3, length.out = 102), fontsize_row = 7, show_rownames = length(top) <= 80,
+               main = sprintf("Top %d DE genes (row z-score of VST counts)", length(top)), width = 9, height = 9)
+} else {
+  cat("Fewer than 2 significant genes - heatmap skipped.")
+}
+```
+
+#### Table
+
+Significant genes first; full table (all tested genes) in ``r file.path(cfg$outdir, "deseq", "deg", paste0(cn, ".tsv"))``.
+
+```{r}
+show <- tab[!is.na(tab$padj) & tab$padj < 0.1, c("gene_label", "gene_id", "ensembl", "baseMean",
+                                                  "log2FoldChange", "lfcSE", "padj", "direction")]
+show <- head(show, 2000)
+show$baseMean <- round(show$baseMean, 1); show$log2FoldChange <- round(show$log2FoldChange, 3)
+show$lfcSE <- round(show$lfcSE, 3); show$padj <- signif(show$padj, 3)
+dt(show, caption = "Genes with padj < 0.1 (max 2000 rows)")
+```
+
+:::

@@ -1,0 +1,367 @@
+---
+title: "`r yaml::read_yaml(params$config)$report$title`"
+subtitle: "`r yaml::read_yaml(params$config)$project$name`"
+author: "`r yaml::read_yaml(params$config)$project$author`"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    theme: cosmo
+    css: assets/style.css
+    fig-width: 9
+    fig-height: 5
+    fig-dpi: 110
+    page-layout: full
+execute:
+  echo: false
+  warning: false
+  message: false
+params:
+  config: "../results/config.used.yaml"
+---
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(DESeq2)
+  library(DT)
+  library(knitr)
+})
+source("R/utils.R")
+source("R/plots.R")
+
+cfg <- read_cfg(params$config)
+FIG_DIR <- out_path(cfg, "figures")
+ss <- read_tsv_base(out_path(cfg, "samplesheet.validated.tsv"), colClasses = "character")
+ss$replicate <- factor(ss$replicate)
+for (v in c("strain", "treatment", "group")) ss[[v]] <- factor(ss[[v]], levels = unique(ss[[v]]))
+qc <- read_tsv_base(out_path(cfg, "deseq", "qc_metrics.tsv"))
+ann <- read_tsv_base(out_path(cfg, "annotation", "gene_annotation.tsv"), colClasses = "character")
+counts <- read_tsv_base(out_path(cfg, "counts", "counts.tsv"))
+cts <- as.matrix(counts[, ss$sample]); rownames(cts) <- counts$gene_id
+dds <- readRDS(out_path(cfg, "deseq", "dds.rds"))
+vsd <- readRDS(out_path(cfg, "deseq", "vsd.rds"))
+vmat <- assay(vsd)
+norm <- counts(dds, normalized = TRUE)
+summ <- read_tsv_base(out_path(cfg, "deseq", "summary.tsv"))
+degs <- setNames(lapply(summ$contrast, function(c) read_tsv_base(out_path(cfg, "deseq", "deg", paste0(c, ".tsv")))),
+                 summ$contrast)
+names_stats <- jsonlite::fromJSON(out_path(cfg, "annotation", "gene_names.stats.json"))
+ens_stats <- jsonlite::fromJSON(out_path(cfg, "annotation", "ensembl.stats.json"))
+run_info <- read.delim(out_path(cfg, "deseq", "run_info.tsv"), header = FALSE, col.names = c("k", "v"))
+fdr <- cfg$deg$fdr; lfc <- cfg$deg$lfc
+label_of <- function(id) ifelse(is.na(match(id, ann$gene_id)), id, ann$gene_label[match(id, ann$gene_id)])
+
+tg_ids <- resolve_genes(cfg$genes_of_interest$transgenes, ann)
+goi_ids <- resolve_genes(cfg$genes_of_interest$goi, ann)
+highlight <- c(tg_ids, goi_ids); highlight <- highlight[!is.na(highlight)]
+interactive <- isTRUE(cfg$report$interactive)
+color_by <- if ("treatment" %in% names(ss)) "treatment" else "group"
+shape_by <- if ("strain" %in% names(ss)) "strain" else "group"
+heat_vars <- intersect(c("strain", "treatment"), names(ss))
+
+dt <- function(d, ...) DT::datatable(d, rownames = FALSE, filter = "top", extensions = "Buttons",
+                                     options = list(pageLength = 10, scrollX = TRUE, dom = "Bfrtip",
+                                                    buttons = c("copy", "csv", "excel")), ...)
+```
+
+## Overview
+
+::: {.callout-note appearance="simple"}
+**Project:** `r cfg$project$name` · **Author:** `r cfg$project$author`
+
+`r cfg$project$description`
+
+**Input:** entry `r cfg$entry` · **Genome:** *C. reinhardtii* `r cfg$genome$version` ·
+**Samples:** `r nrow(ss)` · **Genes:** `r run_info$v[run_info$k=="n_genes_kept"]` kept of
+`r run_info$v[run_info$k=="n_genes_total"]` (≥ `r cfg$qc$min_counts` counts in ≥ `r cfg$qc$min_samples` samples) ·
+**Design:** `r cfg$deg$design`
+:::
+
+```{r overview-cards}
+#| results: asis
+cards <- c(
+  sprintf('<div class="kpi"><div class="kpi-v">%d</div><div class="kpi-l">samples</div></div>', nrow(ss)),
+  sprintf('<div class="kpi"><div class="kpi-v">%s</div><div class="kpi-l">genes tested</div></div>',
+          format(summ$n_tested[1], big.mark = ",")),
+  sprintf('<div class="kpi"><div class="kpi-v">%d</div><div class="kpi-l">contrasts</div></div>', nrow(summ)),
+  sprintf('<div class="kpi"><div class="kpi-v">%.0f%%</div><div class="kpi-l">genes with a name</div></div>',
+          100 * names_stats$n_named / names_stats$n_genes),
+  sprintf('<div class="kpi"><div class="kpi-v">%.0f%%</div><div class="kpi-l">genes with Ensembl ID</div></div>',
+          100 * ens_stats$n_ensembl / ens_stats$n_genes)
+)
+cat('<div class="kpi-row">', paste(cards, collapse = ""), "</div>")
+```
+
+```{r sample-table}
+show_cols <- intersect(c("sample", "strain", "treatment", "replicate", "group", "counts_column", "file"), names(ss))
+show_cols <- show_cols[vapply(show_cols, function(c) any(nzchar(as.character(ss[[c]]))), logical(1))]
+kable(ss[, show_cols], caption = "Samplesheet")
+```
+
+```{r dropped}
+#| results: asis
+dr_file <- out_path(cfg, "dropped_samples.tsv")
+dr <- if (file.exists(dr_file)) read_tsv_base(dr_file, colClasses = "character") else data.frame()
+if (nrow(dr)) {
+  cat('\n::: {.callout-warning}\n**', nrow(dr), ' sample(s) in the samplesheet are not in the count matrix and were excluded** ',
+      "(Plasmidsaurus only delivers samples that pass their QC):\n\n", sep = "")
+  print(kable(dr, row.names = FALSE))
+  cat("\n:::\n")
+}
+```
+
+## Quality control
+
+### Per-sample metrics
+
+```{r qc-bars}
+#| fig-height: !expr max(3.5, 0.32 * nrow(ss) + 1.8)
+#| fig-width: 11
+p <- plot_qc_bars(qc, ss, fill_by = "group")
+save_fig(p, "qc_per_sample", width = 11, height = max(3.5, 0.32 * nrow(ss) + 1.8))
+```
+
+```{r qc-flags}
+#| results: asis
+cormat <- cor(vmat)
+med_cor <- apply(cormat, 2, function(x) median(x[x < 1]))
+mad_flag <- function(x, lower = TRUE) {
+  m <- median(x); s <- mad(x); if (s == 0) return(rep(FALSE, length(x)))
+  if (lower) x < m - 3 * s else x > m + 3 * s
+}
+# a sample is flagged only if it is a robust outlier (> 3 MAD) AND the difference is practically large
+flags <- data.frame(sample = qc$sample,
+                    low_library = qc$library_size < 0.3 * median(qc$library_size),
+                    low_detected_genes = mad_flag(qc$detected_genes) &
+                      qc$detected_genes < 0.85 * median(qc$detected_genes),
+                    high_top100_fraction = mad_flag(qc$pct_top100_genes, lower = FALSE) &
+                      qc$pct_top100_genes > median(qc$pct_top100_genes) + 10,
+                    low_correlation = mad_flag(med_cor[qc$sample]) & med_cor[qc$sample] < median(med_cor) - 0.02)
+flags$any <- rowSums(flags[, -1]) > 0
+if (any(flags$any)) {
+  cat('\n::: {.callout-warning}\n**Possible outliers** (library < 30% of median, or > 3 MAD from the median):\n\n')
+  print(kable(flags[flags$any, ], row.names = FALSE))
+  cat("\n:::\n")
+} else {
+  cat('\n::: {.callout-tip}\nNo sample flagged as an outlier (library size, detected genes, top-100 fraction, correlation).\n:::\n')
+}
+```
+
+```{r qc-table}
+qc_show <- qc
+qc_show$median_corr_to_others <- round(med_cor[qc$sample], 3)
+dt(qc_show, caption = "QC metrics per sample")
+```
+
+### Count distributions
+
+```{r density}
+#| fig-height: 4.5
+save_fig(plot_count_density(cts, ss, color_by = "group"), "count_density", height = 4.5)
+```
+
+`r if (file.exists(out_path(cfg, "qc", "multiqc_report.html"))) sprintf("Read-level QC (fastp, STAR, samtools, featureCounts): see the MultiQC report at %s.", out_path(cfg, "qc", "multiqc_report.html")) else "Read-level QC (MultiQC) is only produced when starting from BAM or FASTQ files."`
+
+## Sample comparison
+
+::: {.panel-tabset}
+
+### PCA
+
+```{r pca}
+#| fig-height: 5.5
+#| fig-width: 11
+p <- plot_pca(vmat, ss, color_by, shape_by, pcs = c(1, 2)) + labs(title = "PC1 vs PC2") +
+  plot_pca(vmat, ss, color_by, shape_by, pcs = c(3, 4)) + labs(title = "PC3 vs PC4") +
+  plot_layout(guides = "collect")
+save_fig(p, "pca", width = 11, height = 5.5)
+```
+
+PCA on the variance-stabilised counts of the 500 most variable genes.
+
+### Variance explained
+
+```{r scree}
+#| fig-height: 3.5
+save_fig(pca_variance(vmat), "pca_variance", height = 3.5)
+```
+
+### Sample correlation
+
+```{r corr-heatmap}
+#| out-width: "70%"
+#| fig-height: 6.5
+#| fig-width: 8
+sa <- sample_annotation(ss, heat_vars)
+draw_heatmap(cormat, "sample_correlation", sa, color = HEAT_SEQ, display_numbers = nrow(ss) <= 16,
+             number_format = "%.2f", number_color = "#191919", fontsize_number = 7,
+             main = "Pearson correlation (VST counts)", width = 8, height = 6.5)
+```
+
+:::
+
+## Differential expression
+
+DESeq2 (design ``r cfg$deg$design``), Wald test, Benjamini–Hochberg FDR. A gene is *significant* at
+FDR < `r fdr` and |shrunk log2FC| ≥ `r lfc`. Shrinkage method per contrast is in the table
+(apeglm preferred; falls back to ashr / normal if a package is missing).
+
+```{r de-summary}
+#| fig-height: !expr max(2.2, 0.6 * nrow(summ) + 1.2)
+kable(summ, caption = "DE genes per contrast")
+save_fig(plot_de_counts(summ), "de_counts", height = max(2.2, 0.6 * nrow(summ) + 1.2))
+```
+
+```{r de-overlap}
+#| results: asis
+if (length(degs) >= 2) {
+  sets <- lapply(degs, function(t) t$gene_id[t$direction != "ns"])
+  ov <- outer(names(sets), names(sets), Vectorize(function(a, b) length(intersect(sets[[a]], sets[[b]]))))
+  dimnames(ov) <- list(names(sets), names(sets))
+  cat("\n**Overlap of DE genes between contrasts** (diagonal = DE genes in that contrast)\n\n")
+  print(kable(ov))
+}
+```
+
+```{r contrasts}
+#| results: asis
+for (cn in names(degs)) {
+  tab <- degs[[cn]]
+  res <- knitr::knit_child("_contrast.qmd", envir = environment(), quiet = TRUE)
+  cat(res, sep = "\n")
+}
+```
+
+## Heatmap: most differentially expressed genes
+
+```{r heatmap-union}
+#| out-width: "80%"
+#| fig-height: 9
+#| fig-width: 9
+n_each <- max(5, ceiling(cfg$deg$top_n_heatmap / length(degs)))
+top <- unique(unlist(lapply(degs, function(t) head(t$gene_id[t$direction != "ns"], n_each))))
+if (length(top) >= 2) {
+  m <- zscore_rows(vmat[top, , drop = FALSE])
+  rownames(m) <- label_of(rownames(m))
+  draw_heatmap(m, "heatmap_top_de_all_contrasts", sample_annotation(ss, heat_vars), color = HEAT_DIV,
+               breaks = seq(-3, 3, length.out = 102), show_rownames = length(top) <= 80, fontsize_row = 7,
+               main = sprintf("Top %d DE genes per contrast (row z-score of VST counts)", n_each),
+               width = 9, height = 9)
+} else {
+  cat("Fewer than 2 DE genes - heatmap skipped.")
+}
+```
+
+```{r heatmap-extra}
+#| out-width: "70%"
+#| results: asis
+#| fig-height: 6
+extra <- resolve_genes(cfg$genes_of_interest$extra_heatmap_genes, ann)
+extra <- extra[!is.na(extra) & extra %in% rownames(vmat)]
+if (length(extra) >= 2) {
+  cat("\n### Custom gene set\n\n")
+  m <- zscore_rows(vmat[extra, , drop = FALSE]); rownames(m) <- label_of(rownames(m))
+  draw_heatmap(m, "heatmap_custom_genes", sample_annotation(ss, heat_vars), color = HEAT_DIV,
+               breaks = seq(-3, 3, length.out = 102), main = "Custom gene set (row z-score)")
+}
+```
+
+## Transgene and genes of interest
+
+```{r goi-setup}
+#| results: asis
+miss <- c(names(tg_ids)[is.na(tg_ids)], names(goi_ids)[is.na(goi_ids)])
+if (length(miss)) {
+  cat('\n::: {.callout-warning}\nNot found in the count matrix:', paste0("`", miss, "`", collapse = ", "),
+      "\n\nCheck the IDs / names in `genes_of_interest`. With 3′ RNA-seq a transgene is only counted if",
+      "its annotation covers the 3′ end / polyA region and it is part of the reference (entry `fastq`)",
+      "or of the Plasmidsaurus reference.\n:::\n")
+}
+tg_ok <- tg_ids[!is.na(tg_ids) & tg_ids %in% rownames(norm)]
+goi_ok <- goi_ids[!is.na(goi_ids) & goi_ids %in% rownames(norm)]
+genes_plot <- c(tg_ok, goi_ok)
+```
+
+```{r goi-expression}
+#| fig-height: !expr max(3.5, 3.2 * ceiling(max(1, length(genes_plot)) / 3))
+#| fig-width: 11
+if (length(genes_plot)) {
+  long <- do.call(rbind, lapply(genes_plot, function(g)
+    data.frame(gene = label_of(g), sample = colnames(norm), log2_norm = log2(norm[g, ] + 1))))
+  long$gene <- factor(long$gene, levels = unique(label_of(genes_plot)))
+  long <- cbind(long, ss[match(long$sample, ss$sample), c("group", heat_vars), drop = FALSE])
+  save_fig(plot_goi_expression(long, ss, x = "group", color_by = color_by), "goi_expression",
+           width = 11, height = max(3.5, 3.2 * ceiling(length(genes_plot) / 3)))
+}
+```
+
+```{r goi-de-table}
+if (length(genes_plot)) {
+  rows <- do.call(rbind, lapply(names(degs), function(cn) {
+    t <- degs[[cn]][degs[[cn]]$gene_id %in% genes_plot, ]
+    if (!nrow(t)) return(NULL)
+    data.frame(contrast = cn, gene = t$gene_label, gene_id = t$gene_id, baseMean = round(t$baseMean, 1),
+               log2FC = round(t$log2FoldChange, 2), padj = signif(t$padj, 3), direction = t$direction)
+  }))
+  if (!is.null(rows)) kable(rows, caption = "Genes of interest across contrasts")
+}
+```
+
+```{r tg-scatter}
+#| results: asis
+if (length(tg_ok) && length(goi_ok)) {
+  for (tg in tg_ok) cat(knitr::knit_child("_transgene.qmd", envir = environment(), quiet = TRUE), sep = "\n")
+}
+```
+
+```{r enrichment-section}
+#| results: asis
+if (isTRUE(cfg$enrichment$enabled) && file.exists(out_path(cfg, "enrichment", "summary.tsv"))) {
+  res <- knitr::knit_child("_enrichment.qmd", envir = environment(), quiet = TRUE)
+  cat(res, sep = "\n")
+}
+```
+
+## Methods
+
+```{r methods}
+#| results: asis
+shr <- paste(unique(summ$shrinkage), collapse = "/")
+entry_txt <- switch(cfg$entry,
+  counts = "Gene-level count matrices provided by Plasmidsaurus (3′ end RNA-seq; STAR alignment and UMI deduplication by the provider) were used as input.",
+  bam = sprintf("Deduplicated, aligned BAM files provided by Plasmidsaurus were re-counted with featureCounts (subread) against the *C. reinhardtii* %s annotation%s (strandedness %s).",
+                cfg$genome$version, if (nzchar(cfg$genome$transgene_gtf %||% "")) " extended with the transgene annotation" else "", cfg$processing$strandedness),
+  fastq = sprintf("Reads were trimmed with fastp, aligned with STAR to the *C. reinhardtii* %s genome%s%s and counted with featureCounts (strandedness %s).",
+                  cfg$genome$version, if (nzchar(cfg$genome$transgene_fasta %||% "")) " extended with the transgene sequence(s)" else "",
+                  if (isTRUE(cfg$processing$umi$enabled)) ", deduplicated with UMI-tools" else "", cfg$processing$strandedness))
+cat(sprintf(
+"%s Genes with at least %s counts in at least %s samples were retained (%s of %s). Differential expression was tested with DESeq2 (v%s) using the design `%s`; log2 fold changes were shrunk with %s, and genes with FDR < %s and |log2FC| ≥ %s were considered differentially expressed. Variance-stabilised counts were used for PCA, sample correlation and heatmaps. Gene names were taken from the *C. reinhardtii* v6.1 annotation%s.%s All steps were run with the lab Snakemake/Quarto pipeline (%s).",
+  entry_txt, cfg$qc$min_counts, cfg$qc$min_samples, run_info$v[run_info$k == "n_genes_kept"],
+  run_info$v[run_info$k == "n_genes_total"], packageVersion("DESeq2"), cfg$deg$design, shr, fdr, lfc,
+  if (cfg$genome$version == "v5.5") " via the curated v5→v6 mapping (safe-to-automate entries only)" else "",
+  if (isTRUE(cfg$enrichment$enabled)) " GO enrichment used Ensembl Plants (v5.5) gene IDs; over-representation was tested separately for up- and down-regulated genes against all tested genes, and GSEA on the Wald statistic." else "",
+  run_info$v[run_info$k == "R"]))
+```
+
+### Output files
+
+```{r files}
+files <- c("Count matrix" = "counts/counts.tsv", "Gene annotation" = "annotation/gene_annotation.tsv",
+           "Normalised counts" = "deseq/normalized_counts.tsv", "VST matrix" = "deseq/vst.tsv",
+           "QC metrics" = "deseq/qc_metrics.tsv", "DE tables (one per contrast)" = "deseq/deg/",
+           "Figures (PNG + PDF)" = "figures/", "Resolved config" = "config.used.yaml")
+kable(data.frame(what = names(files), path = file.path(cfg$outdir, files)), col.names = c("", "Path"))
+```
+
+<details><summary>Session info</summary>
+
+```{r session}
+#| echo: false
+#| comment: ""
+sessionInfo()
+```
+
+</details>

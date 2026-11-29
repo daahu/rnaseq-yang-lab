@@ -1,0 +1,20 @@
+## Functional enrichment
+
+```{r}
+esum <- read_tsv_base(out_path(cfg, "enrichment", "summary.tsv"))
+engine <- if (nrow(esum)) esum$engine[1] else "none"
+idmap <- esum[esum$analysis == "id_mapping", ]
+```
+
+GO enrichment on Ensembl Plants v5.5 IDs (`CHLRE_01g000050v5`), engine: **`r engine`**.
+Universe = all tested genes with an Ensembl ID (`r if (nrow(idmap)) idmap$n_terms_tested[1] else NA` genes;
+`r if (nrow(idmap)) idmap$n_significant[1] else NA` tested genes had no Ensembl ID and were excluded).
+Dashed line: adjusted p = 0.05. Full tables: ``r out_path(cfg, "enrichment")``.
+
+```{r}
+#| results: asis
+for (cn in unique(esum$contrast)) {
+  efiles <- esum$file[esum$contrast == cn & nzchar(esum$file)]
+  if (length(efiles)) cat(knitr::knit_child("_enrich_contrast.qmd", envir = environment(), quiet = TRUE), sep = "\n")
+}
+```

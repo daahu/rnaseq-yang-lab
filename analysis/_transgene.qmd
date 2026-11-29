@@ -1,0 +1,28 @@
+### Transgene `r label_of(tg)` vs genes of interest
+
+Each point is a sample; Spearman correlation across all samples. Samples without transgene expression sit at x = 0.
+
+```{r}
+#| fig-height: !expr max(3.8, 3.6 * ceiling(length(goi_ok) / 2))
+#| fig-width: 11
+wide <- data.frame(sample = colnames(norm), check.names = FALSE)
+wide[[label_of(tg)]] <- log2(norm[tg, ] + 1)
+for (g in goi_ok) wide[[label_of(g)]] <- log2(norm[g, ] + 1)
+wide <- cbind(wide, ss[match(wide$sample, ss$sample), c("group", heat_vars), drop = FALSE])
+save_fig(plot_tg_scatter(wide, label_of(tg), label_of(goi_ok), ss, color_by = "group"),
+         paste0("transgene_vs_goi_", make.names(label_of(tg))), width = 11,
+         height = max(3.8, 3.6 * ceiling(length(goi_ok) / 2)))
+```
+
+**Ratio gene of interest / `r label_of(tg)`** (log2, pseudocount 1)
+
+```{r}
+#| fig-height: 3.8
+#| fig-width: 11
+ratio <- do.call(rbind, lapply(goi_ok, function(g)
+  data.frame(gene = paste0(label_of(g), " / ", label_of(tg)), sample = colnames(norm),
+             log2_norm = log2((norm[g, ] + 1) / (norm[tg, ] + 1)))))
+ratio <- cbind(ratio, ss[match(ratio$sample, ss$sample), c("group", heat_vars), drop = FALSE])
+save_fig(plot_goi_expression(ratio, ss, x = "group", color_by = color_by) + labs(y = "log2 ratio (GOI / transgene)"),
+         paste0("ratio_goi_transgene_", make.names(label_of(tg))), width = 11, height = 3.8)
+```

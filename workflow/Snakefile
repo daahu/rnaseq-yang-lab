@@ -1,0 +1,18 @@
+# Bulk RNA-seq: Plasmidsaurus counts / BAM / FASTQ -> QC -> DESeq2 -> Quarto report
+#
+#   uv run snakemake -s workflow/Snakefile --cores 4 --configfile config/config.yaml
+#   (or: make run CONFIG=config/config.yaml)
+
+if not config:
+    raise SystemExit("Pass a config: snakemake --configfile config/config.yaml (or: make run CONFIG=...)")
+
+
+include: "rules/common.smk"
+include: "rules/preprocess.smk"
+include: "rules/annotate.smk"
+include: "rules/analysis.smk"
+
+
+rule all:
+    input:
+        final_outputs(),

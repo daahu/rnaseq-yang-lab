@@ -1,0 +1,7 @@
+sample	strain	treatment	time	replicate	file	counts_column
+LSXZB2_1	YinD	control	0h	1		
+LSXZB2_2	YinD	control	24h	1		
+LSXZB2_3	YinD	control	48h	1		
+LSXZB2_4	YinD	dark	24h	1		
+LSXZB2_5	YinD	dark	48h	1		
+LSXZB2_6	YinD	dark	72h	1

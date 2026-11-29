@@ -1,0 +1,79 @@
+# Test configuration: synthetic Chlamydomonas v5.5 data, entry "counts" (no Docker needed)
+#   make test
+
+project:
+  name: "TEST_synthetic_v5.5"
+  author: "rnaseq-template CI"
+  description: "Synthetic 2 strains x 2 treatments x 3 replicates; planted DE genes, transgene and GO terms"
+
+entry: counts
+outdir: results_test
+
+genome:
+  version: "v5.5"
+  fasta: ""
+  gtf: ""
+  star_index: ""
+  transgene_fasta: ""
+  transgene_gtf: ""
+
+inputs:
+  samplesheet: test/data/samplesheet_test.tsv
+  counts_matrix: test/data/plasmidsaurus_counts.tsv
+  counts_id_column: "gene_id"
+  drop_missing_samples: true
+
+processing:
+  paired: false
+  strandedness: 1
+  threads: 2
+  umi:
+    enabled: false
+
+tools:
+  runner: local
+
+annotation:
+  gene_name_file: test/data/geneName_v6.1_test.txt
+  v5_to_v6_mapping: test/data/master_mapping_v5_to_v6.csv
+  mapping_filter: "safe_to_automate"
+
+qc:
+  min_counts: 10
+  min_samples: 3
+  organelle_patterns: {}
+
+deg:
+  design: "~ strain + treatment"
+  contrasts:
+    - name: "treated_vs_control"
+      variable: treatment
+      test: "treated"
+      reference: "control"
+    - name: "mutA_vs_WT"
+      variable: strain
+      test: "mutA"
+      reference: "WT"
+  fdr: 0.05
+  lfc: 1
+  shrinkage: apeglm
+  top_n_labels: 12
+  top_n_heatmap: 40
+
+genes_of_interest:
+  transgenes: ["TG_mVenus"]
+  goi: ["Cre01.g000050", "GOI2NAME"]
+  extra_heatmap_genes: ["TG_mVenus", "Cre01.g000050", "GOI2NAME", "Cre11.g004300", "Cre05.g001250", "SHARED1"]
+
+enrichment:
+  enabled: true
+  go_term2gene: test/data/go_term2gene_test.tsv
+  kegg: false
+  gsea: true
+  min_size: 10
+  max_size: 500
+  pvalue_cutoff: 0.05
+
+report:
+  title: "Bulk RNA-seq report: synthetic test"
+  interactive: true

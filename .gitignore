@@ -1,0 +1,23 @@
+# outputs
+results/
+results_*/
+dag.pdf
+
+# Python / Snakemake
+.venv/
+.snakemake/
+__pycache__/
+
+# R / renv / Quarto (commit renv.lock, .Rprofile, renv/activate.R, renv/settings.json)
+analysis/renv/library/
+analysis/renv/staging/
+analysis/renv/local/
+analysis/.Rproj.user/
+analysis/report_*.html
+analysis/report_files/
+analysis/*_cache/
+.Rhistory
+.quarto/
+
+# OS
+.DS_Store

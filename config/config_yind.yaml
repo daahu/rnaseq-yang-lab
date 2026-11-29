@@ -1,0 +1,127 @@
+# =============================================================================
+# Bulk RNA-seq pipeline configuration
+# Copy this file per project (e.g. config/projects/<project>.yaml) and run:
+#   make run CONFIG=config/projects/<project>.yaml
+# All relative paths are relative to the repository root.
+# =============================================================================
+
+project:
+  name: "YinD light/dark RNAseq profiling"
+  author: "Batu + Dani"
+  description: "Yellow-in-the-dark mutant strain culture was grown in different light vs dark conditions. Samples were prepared and sent to plasmidsaurus for bulk-RNA sequencing by Batu. More in https://github.com/lionking0000/CRAG_YangLab/issues/640"
+
+# Where to start:
+#   counts : Plasmidsaurus gene count matrix (default, fastest)
+#   bam    : Plasmidsaurus (deduplicated, aligned) BAMs  -> featureCounts with OUR GTF
+#   fastq  : raw FASTQ -> fastp -> STAR -> (UMI dedup) -> featureCounts
+entry: counts
+
+outdir: results
+
+# -----------------------------------------------------------------------------
+# Genome / reference (see README "Reference files" for where these live on the NAS)
+# -----------------------------------------------------------------------------
+genome:
+  version: "v5.5"            # v5.5 | v6.1  -> controls gene-ID handling (names, Ensembl IDs)
+  fasta: ""                  # needed for entry: fastq
+  gtf: ""                    # needed for entry: bam / fastq
+  star_index: ""             # entry: fastq. Leave empty to build it from fasta + gtf (+ transgenes)
+  transgene_fasta: ""        # optional, appended to the reference for entry: fastq
+  transgene_gtf: ""          # optional, appended to the GTF for entry: bam / fastq
+
+# -----------------------------------------------------------------------------
+# Inputs
+# -----------------------------------------------------------------------------
+inputs:
+  samplesheet: config/samplesheet_yid.tsv
+  # entry: counts
+  counts_matrix: "/Users/marlin2/Downloads/LSXZB2_results/LSXZB2-expression-matrix.tsv"          # Plasmidsaurus gene count matrix (.tsv/.csv/.txt). If empty, the
+                             # samplesheet 'file' column may point to per-sample count files instead.
+  counts_id_column: "gene_id"  # Plasmidsaurus unified matrix: gene_id = CHLRE_01g000017v5 (unique;
+                               # converted to Cre01.g000017 for names/mapping). Empty = first column.
+                               # Sample columns: give counts_column = <ID> (e.g. LSXZB2_1); the
+                               # <ID>_count column is used, <ID>_cpm ignored.
+  drop_missing_samples: true   # samplesheet samples absent from the matrix (failed Plasmidsaurus QC)
+                               # are dropped and listed in the report; false = stop with an error
+
+# -----------------------------------------------------------------------------
+# Processing (entries bam / fastq only)
+# -----------------------------------------------------------------------------
+processing:
+  paired: false              # Plasmidsaurus 3' RNA-seq: single-end counting
+  strandedness: 1            # featureCounts -s: 0 unstranded, 1 forward (3' tag-seq), 2 reverse
+  threads: 4
+  fastp_extra: "--trim_poly_x"
+  star_extra: "--outFilterMultimapNmax 10 --outSAMstrandField intronMotif"
+  featurecounts_extra: "-t exon -g gene_id"
+  umi:
+    enabled: false           # set true only if the FASTQ still carries UMIs
+    extract_pattern: "NNNNNNNNNN"   # umi_tools extract --bc-pattern
+
+tools:
+  runner: docker             # docker | local (local = tools already on PATH, e.g. HPC modules)
+  image: "rnaseq-tools:latest"
+  docker_mounts: []          # extra host paths to mount, e.g. ["/Volumes/sequencing_vault"]
+
+# -----------------------------------------------------------------------------
+# Gene annotation (Chlamydomonas)
+# -----------------------------------------------------------------------------
+annotation:
+  # v6.1 gene-name file (2 columns, no header: transcript_id <tab> gene_name)
+  gene_name_file: "/Users/marlin2/chlamy-moa/data/genome_annotations/CreinhardtiiCC_4532_707_v6.1.geneName_supp_Ma2021.txt"         # e.g. <vault>/genome_annotations/CreinhardtiiCC_4532_707_v6.1.geneName_supp_Ma2021.txt
+  # v5 <-> v6 master mapping (columns: v5_gene_name, gffcomp_v6_gene_name, final_annotation)
+  v5_to_v6_mapping: "/Users/marlin2/chlamy-moa/scripts/gene_id_standarisation/outputs/master_mapping_v5_to_v6.csv"       # e.g. <vault>/gene_id_standarisation/master_mapping_v5_to_v6.csv
+  mapping_filter: "safe_to_automate"   # rows of final_annotation kept for automatic mapping
+
+# -----------------------------------------------------------------------------
+# QC
+# -----------------------------------------------------------------------------
+qc:
+  min_counts: 10             # keep genes with >= min_counts ...
+  min_samples: 3             # ... in at least min_samples samples (transgenes/GOIs always kept)
+  organelle_patterns:        # regex on gene_id; empty list = skip. (v5.5 has no organelle genes)
+    chloroplast: "^CreCp\\."
+    mitochondrion: "^CreMt\\."
+
+# -----------------------------------------------------------------------------
+# Differential expression (DESeq2)
+# -----------------------------------------------------------------------------
+
+deg:
+  design: "~ treatment + time"
+  contrasts:
+    - {name: dark_vs_control, variable: treatment, test: dark, reference: control}
+    - {name: 48h_vs_0h,       variable: time,      test: "48h", reference: "0h"}
+qc:
+  min_samples: 2
+  fdr: 0.05
+  lfc: 1                     # |log2FC| threshold for "significant" (applied to shrunk LFC)
+  shrinkage: apeglm          # apeglm | ashr | normal | none  (falls back if a package is missing)
+  top_n_labels: 15           # genes labelled on volcano plots
+  top_n_heatmap: 50          # genes in per-contrast heatmaps
+
+# -----------------------------------------------------------------------------
+# Genes of interest (IDs as in the count matrix, or gene names)
+# -----------------------------------------------------------------------------
+genes_of_interest:
+  transgenes: []           # placeholder
+  goi: []  # placeholders
+  extra_heatmap_genes: []               # optional fixed gene set for an extra heatmap
+
+# -----------------------------------------------------------------------------
+# Functional enrichment (optional)
+# -----------------------------------------------------------------------------
+enrichment:
+  enabled: true
+  # GO annotation keyed on Ensembl Plants IDs (CHLRE_01g000050v5).
+  # TSV with columns: ensembl_gene_id, go_id, go_name  (see README "Enrichment files")
+  go_term2gene: "/Users/marlin2/chlamy-moa/data/genome_annotations/mart_export_GO_chlamydomonas_v5.txt"
+  kegg: false                # clusterProfiler::enrichKEGG(organism = "cre"); needs internet
+  gsea: true
+  min_size: 10
+  max_size: 500
+  pvalue_cutoff: 0.05
+
+report:
+  title: "Bulk RNA-seq report"
+  interactive: true          # plotly volcano + searchable tables

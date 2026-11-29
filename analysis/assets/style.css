@@ -1,0 +1,10 @@
+/* Lab report styling - keep it quiet; the figures carry the colour */
+body { font-size: 0.95rem; }
+h2 { margin-top: 2.2rem; padding-bottom: 0.3rem; border-bottom: 1px solid #e6e6e6; }
+h3 { margin-top: 1.6rem; }
+.kpi-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 0.8rem 0 1.4rem; }
+.kpi { flex: 1 1 140px; border: 1px solid #e6e6e6; border-radius: 8px; padding: 10px 14px; background: #fafafa; }
+.kpi-v { font-size: 1.6rem; font-weight: 600; color: #191919; line-height: 1.2; }
+.kpi-l { font-size: 0.8rem; color: #666666; }
+table { font-size: 0.85rem; }
+details summary { cursor: pointer; color: #666666; }

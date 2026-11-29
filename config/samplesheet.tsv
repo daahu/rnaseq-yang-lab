@@ -1,0 +1,7 @@
+sample	strain	treatment	replicate	file	counts_column
+WT_ctrl_1	WT	control	1		LSXZB2_1
+WT_ctrl_2	WT	control	2		LSXZB2_2
+WT_ctrl_3	WT	control	3		LSXZB2_3
+WT_trt_1	WT	treated	1		LSXZB2_4
+WT_trt_2	WT	treated	2		LSXZB2_5
+WT_trt_3	WT	treated	3		LSXZB2_6
