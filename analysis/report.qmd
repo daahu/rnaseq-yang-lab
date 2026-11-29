@@ -45,6 +45,18 @@ dds <- readRDS(out_path(cfg, "deseq", "dds.rds"))
 vsd <- readRDS(out_path(cfg, "deseq", "vsd.rds"))
 vmat <- assay(vsd)
 norm <- counts(dds, normalized = TRUE)
+
+# display names (samplesheet 'display_name'; default = sample) replace sample IDs in all plots/tables
+# of this report; output files keep the sample IDs
+ss$sample_id <- ss$sample
+has_display <- "display_name" %in% names(ss) && any(ss$display_name != ss$sample)
+to_disp <- setNames(if ("display_name" %in% names(ss)) ss$display_name else ss$sample, ss$sample_id)
+ss$sample <- unname(to_disp[ss$sample_id])
+colnames(cts) <- to_disp[colnames(cts)]
+colnames(vmat) <- to_disp[colnames(vmat)]
+colnames(norm) <- to_disp[colnames(norm)]
+qc$sample <- unname(to_disp[qc$sample])
+
 summ <- read_tsv_base(out_path(cfg, "deseq", "summary.tsv"))
 degs <- setNames(lapply(summ$contrast, function(c) read_tsv_base(out_path(cfg, "deseq", "deg", paste0(c, ".tsv")))),
                  summ$contrast)

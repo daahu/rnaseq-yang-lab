@@ -1,10 +1,12 @@
-## RNA-seq standarised pipeline for Computational and Synthetic Biology (Yang) lab
-
-### Bulk RNA-seq pipeline: Plasmidsaurus output files → QC → DESeq2 → Quarto report
+## Computational and Synthetic Biology (Yang) Lab's RNA-seq standarised pipeline  🧬🧪🪴🫧 
 
 date: 2026/11/27
 
-Hello! This is a template for the lab's routine bulk RNA-seq. Given the fast turnarounds for RNAseq and our needs of performing repetitive analysis, this tool can help us streamline our results, and track our tool version use in a consistent way for reproducibility.
+### Workflow and background
+
+#### Bulk RNA-seq pipeline: Plasmidsaurus output files 🦕 → QC 🔍 → DESeq2 📈 → Quarto report 📎
+
+Hello! 👩🏻‍🔬🧑🏼‍🔬 This is a template for the lab's routine bulk RNA-seq. Given the fast turnarounds for RNAseq and our needs of performing repetitive analysis, this tool can help us streamline our results, and track our tool version use in a consistent way for reproducibility.
 
 The pipelina takes **Plasmidsaurus** deliveries (count matrix, BAM or FASTQ) for *Chlamydomonas reinhardtii* as an input. It produces QC, differential expression and one self-contained **HTML report** which can be then shared.
 
@@ -64,13 +66,13 @@ pheatmap, DT, plotly, yaml, jsonlite, matrixStats, knitr, rmarkdown.
 ### 2. Setup (once per machine)
 
 ```bash
-git clone <this repo> && cd rnaseq-yang-lab
+git clone https://github.com/daahu/rnaseq-yang-lab && cd rnaseq-yang-lab
 make setup          # uv sync + renv (first time it creates analysis/renv.lock -> commit it)
 make image          # Docker image with the command-line tools (only needed for bam / fastq)
 make test           # synthetic test; report in results_test/report/
 ```
 
-note: reccomended to run _make test_ before working on data to check there are no conflicts or errors. the test is quick and on synthetic data.
+note: reccomended to run _make test_ before working on data to check there are no conflicts or errors. the test is quick and on synthetic data (see §11).
 
 On Apple Silicon the image is built natively for arm64. If a bioconda package has no arm64 build,
 use `make image PLATFORM=linux/amd64`. It is slower (emulated) but always works.

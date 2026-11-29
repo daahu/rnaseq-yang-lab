@@ -1,13 +1,13 @@
 sample	strain	treatment	replicate	file	counts_column
-WT_control_1	WT	control	1		TST9QX_1
-WT_control_2	WT	control	2		TST9QX_2
-WT_control_3	WT	control	3		TST9QX_3
-WT_treated_1	WT	treated	1		TST9QX_4
-WT_treated_2	WT	treated	2		TST9QX_5
-WT_treated_3	WT	treated	3		TST9QX_6
-mutA_control_1	mutA	control	1		TST9QX_7
-mutA_control_2	mutA	control	2		TST9QX_8
-mutA_control_3	mutA	control	3		TST9QX_9
-mutA_treated_1	mutA	treated	1		TST9QX_10
-mutA_treated_2	mutA	treated	2		TST9QX_11
-mutA_treated_3	mutA	treated	3		TST9QX_12
+WT_control_1 WT control	1 TST9QX_1
+WT_control_2 WT control	2 TST9QX_2
+WT_control_3 WT control	3 TST9QX_3
+WT_treated_1 WT treated	1 TST9QX_4
+WT_treated_2 WT treated	2 TST9QX_5
+WT_treated_3 WT treated	3 TST9QX_6
+mutA_control_1	mutA control 1 TST9QX_7
+mutA_control_2	mutA control 2 TST9QX_8
+mutA_control_3	mutA control 3 TST9QX_9
+mutA_treated_1	mutA treated 1 TST9QX_10
+mutA_treated_2	mutA treated 2 TST9QX_11
+mutA_treated_3	mutA treated 3 TST9QX_12
