@@ -1,6 +1,6 @@
-# RNA-seq standarised pipeline for Computational and Synthetic Biology (Yang) lab
+## RNA-seq standarised pipeline for Computational and Synthetic Biology (Yang) lab
 
-## Bulk RNA-seq pipeline: Plasmidsaurus output files → QC → DESeq2 → Quarto report
+### Bulk RNA-seq pipeline: Plasmidsaurus output files → QC → DESeq2 → Quarto report
 
 date: 2026/11/27
 
@@ -23,9 +23,9 @@ Plasmidsaurus delivery ──┬─ counts (default) ─────────
 
 ---
 
-## 1. Requirements
+### 1. Requirements
 
-### System
+#### System
 | | Minimum | Notes |
 |---|---|---|
 | OS | macOS (Intel or Apple Silicon) or Linux | **Windows via WSL2** |
@@ -35,7 +35,7 @@ Plasmidsaurus delivery ──┬─ counts (default) ─────────
 
 note: the sequencing vault to be set-up by dani on the lab NAS or metabolite.
 
-### Managers and tools
+#### Managers and tools
 | Tool | Version | Used for | Install |
 |---|---|---|---|
 | [uv](https://docs.astral.sh/uv/) | ≥ 0.5 | Python env (Snakemake, pandas) | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
@@ -48,7 +48,7 @@ note: the sequencing vault to be set-up by dani on the lab NAS or metabolite.
 R packages (installed by renv): DESeq2, apeglm, ashr, clusterProfiler, ggplot2, ggrepel, patchwork,
 pheatmap, DT, plotly, yaml, jsonlite, matrixStats, knitr, rmarkdown.
 
-### Files needed per project
+#### Files needed per project
 | File | Entry | Where |
 |---|---|---|
 | Plasmidsaurus count matrix | `counts` | delivery folder on the NAS |
@@ -61,7 +61,7 @@ pheatmap, DT, plotly, yaml, jsonlite, matrixStats, knitr, rmarkdown.
 
 ---
 
-## 2. Setup (once per machine)
+### 2. Setup (once per machine)
 
 ```bash
 git clone <this repo> && cd rnaseq-yang-lab
@@ -77,7 +77,7 @@ use `make image PLATFORM=linux/amd64`. It is slower (emulated) but always works.
 
 ---
 
-## 3. Running a project
+### 3. Running a project
 
 ```bash
 cp config/config.yaml config/projects/2026-12_myexp.yaml     # edit it
@@ -93,7 +93,7 @@ make report CONFIG=...                                      # re-render only the
 The report ends up in `<outdir>/report/<project>_report.html`. Everything else is in `<outdir>/`
 (see §8).
 
-### Entry points (`entry:` in the config)
+#### Entry points (`entry:` in the config)
 | Entry | Starts from | Runs | When |
 |---|---|---|---|
 | `counts` *(default)* | Plasmidsaurus count matrix (or per-sample count files) | checks → report | most experiments; minutes, no Docker |
@@ -102,7 +102,7 @@ The report ends up in `<outdir>/report/<project>_report.html`. Everything else i
 
 ---
 
-## 4. Samplesheet
+### 4. Samplesheet
 
 Naming in the lab is not standardised, so metadata goes in **explicit columns** and is never parsed
 from file names:
@@ -132,7 +132,7 @@ deg:
 
 ---
 
-## 5. Reference files (sequencing vault)
+### 5. Reference files (sequencing vault)
 
 > **Fill in the vault paths below** and copy them into the config.
 
@@ -152,7 +152,7 @@ currently **v5.5**.
 
 ---
 
-## 6. Gene names and Ensembl IDs (helpers)
+### 6. Gene names and Ensembl IDs (helpers)
 
 Both helpers are bulk adaptations of the lab's single-cell snippets. They run automatically after
 counting, and both also work on their own.
@@ -180,7 +180,7 @@ uv run python workflow/scripts/convert_ids.py --input markers.csv --id-column ge
 
 ---
 
-## 7. Report contents
+### 7. Report contents
 
 1. **Overview:** project, input, genome, design, samplesheet, % of genes with a name and with an Ensembl ID.
 2. **QC per sample:** library size, detected genes, % of counts in the top 100 genes, organelle %
@@ -203,7 +203,7 @@ All figures are also saved as PNG and PDF in `<outdir>/figures/`.
 
 ---
 
-## 8. Outputs
+### 8. Outputs
 
 ```
 <outdir>/
@@ -222,7 +222,7 @@ All figures are also saved as PNG and PDF in `<outdir>/figures/`.
 
 ---
 
-## 9. Notes on Plasmidsaurus 3′ RNA-seq
+### 9. Notes on Plasmidsaurus 3′ RNA-seq
 
 - Reads are 3′-end tags, so all analysis is **gene-level**. There's no isoform analysis and no gene-length (TPM) normalisation.
 - Counting is stranded forward (`processing.strandedness: 1`).
@@ -234,7 +234,7 @@ All figures are also saved as PNG and PDF in `<outdir>/figures/`.
 
 ---
 
-## 10. Enrichment files
+### 10. Enrichment files
 
 Ensembl Plants annotates the **v5.5** models, which is why IDs are converted. To create the GO
 table once (needs internet and the biomaRt package):
@@ -249,7 +249,7 @@ note: I will raise this issue with the Plasmidsaurus team and patch / ammend thi
 
 ---
 
-## 11. Testing
+### 11. Testing
 
 `make test` runs the full counts → report path on a tiny **synthetic** v5.5 dataset
 (`test/make_test_data.py`: 1,996 genes, 2 strains × 2 treatments × 3 replicates). The dataset has
@@ -258,7 +258,7 @@ planted GO terms, and fake v6.1 name and v5↔v6 mapping files. It takes about 1
 
 ---
 
-## Repository layout
+### Repository layout
 
 ```
 config/            config.yaml (template), samplesheet.tsv (template)
