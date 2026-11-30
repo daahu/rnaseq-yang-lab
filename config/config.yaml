@@ -105,7 +105,8 @@ deg:
 genes_of_interest:
   transgenes: ["TRANSGENE_1"]           # placeholder
   goi: ["Cre01.g000050", "Cre02.g000100"]  # placeholders
-  extra_heatmap_genes: []               # optional fixed gene set for an extra heatmap
+  extra_heatmap_name: "Plastid-targeted proteins" # optional
+  extra_heatmap_genes: ["CHLP1", "LMR1", ...]
 
 # -----------------------------------------------------------------------------
 # Functional enrichment (optional)

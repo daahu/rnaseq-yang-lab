@@ -18,7 +18,7 @@ save_fig <- function(p, name, width = 8, height = 5, dir = FIG_DIR) {
 
 # ---- QC ----------------------------------------------------------------------------------
 plot_qc_bars <- function(qc, ss, fill_by = "group") {
-  metrics <- c(library_size = "Library size (counts)", detected_genes = "Detected genes (>0)",
+  metrics <- c(library_size = "Library size (mapped counts)", detected_genes = "Detected genes (>0)",
                pct_top100_genes = "% counts in top 100 genes")
   extra <- intersect(c("pct_assigned", "pct_chloroplast", "pct_mitochondrion"), names(qc))
   extra <- extra[vapply(extra, function(e) any(!is.na(qc[[e]])), logical(1))]
@@ -89,18 +89,16 @@ sample_annotation <- function(ss, vars) {
   list(df = a, colors = cols)
 }
 
-# Build the heatmap once (silent), write png + pdf, and embed the png in the report.
-# (Drawing grid heatmaps directly inside knitr child documents / tabsets is unreliable.)
+# Build the heatmap once, save png + pdf with ggsave (opens/closes devices,
+# so no "quartz_off_screen 2" leaks into the report), and embed the png in the report.
 draw_heatmap <- function(mat, name, ann, ..., width = 8, height = 6) {
   ph <- pheatmap::pheatmap(mat, annotation_col = ann$df, annotation_colors = ann$colors, border_color = NA,
                            fontsize = 9, silent = TRUE, ...)
   dir <- FIG_DIR %||% tempdir()
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   png_file <- file.path(dir, paste0(name, ".png"))
-  grDevices::png(png_file, width = width, height = height, units = "in", res = 200)
-  grid::grid.draw(ph$gtable); grDevices::dev.off()
-  grDevices::pdf(file.path(dir, paste0(name, ".pdf")), width = width, height = height)
-  grid::grid.draw(ph$gtable); grDevices::dev.off()
+  ggplot2::ggsave(png_file, ph$gtable, width = width, height = height, dpi = 200, bg = "white")
+  ggplot2::ggsave(file.path(dir, paste0(name, ".pdf")), ph$gtable, width = width, height = height)
   knitr::include_graphics(png_file)
 }
 

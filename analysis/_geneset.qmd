@@ -1,0 +1,29 @@
+### `r set_name`
+
+```{r}
+req <- unique(unlist(gene_sets[[set_name]]))
+hits <- resolve_genes(req, ann)
+found <- unique(hits[!is.na(hits) & hits %in% rownames(vmat)])
+not_found <- names(hits)[is.na(hits)]
+not_expr <- names(hits)[!is.na(hits) & !hits %in% rownames(vmat)]
+ord <- if (exists("sample_ord")) sample_ord else colnames(vmat)
+clus <- if (exists("cluster_samples")) cluster_samples else TRUE
+show_labels <- length(found) <= 80
+h <- if (show_labels) min(30, max(5, 2.5 + 0.14 * length(found))) else 9
+```
+
+`r length(found)` of `r length(req)` genes shown`r if (length(not_expr)) paste0("; ", length(not_expr), " filtered out as not expressed") else ""``r if (length(not_found)) paste0("; ", length(not_found), " not found in the annotation (", paste(head(not_found, 15), collapse = ", "), if (length(not_found) > 15) ", ..." else "", ")") else ""`.
+`r if (!show_labels) "Gene labels are hidden because the set has more than 80 genes; see the figure files or the normalised count table for gene-level values." else ""`
+
+```{r}
+#| out-width: "80%"
+if (length(found) >= 2) {
+  m <- zscore_rows(vmat[found, ord, drop = FALSE]); rownames(m) <- label_of(rownames(m))
+  draw_heatmap(m, paste0("heatmap_geneset_", gsub("^_+|_+$", "", gsub("[^A-Za-z0-9]+", "_", set_name))),
+               sample_annotation(ss, heat_vars), color = HEAT_DIV, breaks = seq(-3, 3, length.out = 102),
+               cluster_cols = clus, show_rownames = show_labels, fontsize_row = if (length(found) > 40) 6 else 8,
+               main = sprintf("%s (row z-score, %d genes)", set_name, length(found)), width = 9, height = h)
+} else {
+  cat("Fewer than 2 expressed genes from this set - heatmap skipped.")
+}
+```
