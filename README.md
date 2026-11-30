@@ -1,10 +1,10 @@
 ## Computational and Synthetic Biology (Yang) Lab's RNA-seq standarised pipeline  🧬🧪🪴🫧 
 
+#### Bulk RNA-seq pipeline: Plasmidsaurus output files 🦕 → QC 🔍 → DESeq2 📈 → Quarto report 📎
+
 date: 2026/11/27
 
 ### Workflow and background
-
-#### Bulk RNA-seq pipeline: Plasmidsaurus output files 🦕 → QC 🔍 → DESeq2 📈 → Quarto report 📎
 
 Hello! 👩🏻‍🔬🧑🏼‍🔬 This is a template for the lab's routine bulk RNA-seq. Given the fast turnarounds for RNAseq and our needs of performing repetitive analysis, this tool can help us streamline our results, and track our tool version use in a consistent way for reproducibility.
 
