@@ -1,4 +1,4 @@
-## Computational and Synthetic Biology (Yang) Lab's RNA-seq standarised pipeline  🧬🧪🪴🫧 
+## Computational and Synthetic Biology (Yang) Lab's RNA-seq standarised pipeline 
 
 #### Bulk RNA-seq pipeline: Plasmidsaurus output files 🦕 → QC 🔍 → DESeq2 📈 → Quarto report 📎
 
@@ -8,7 +8,7 @@ date: 2026/11/27
 
 Hello! 👩🏻‍🔬🧑🏼‍🔬 This is a template for the lab's routine bulk RNA-seq. Given the fast turnarounds for RNAseq and our needs of performing repetitive analysis, this tool can help us streamline our results, and track our tool version use in a consistent way for reproducibility.
 
-The pipelina takes **Plasmidsaurus** deliveries (count matrix, BAM or FASTQ) for *Chlamydomonas reinhardtii* as an input. It produces QC, differential expression and one self-contained **HTML report** which can be then shared.
+The pipeline takes **Plasmidsaurus** delivery files (count matrix, BAM or FASTQ) for *Chlamydomonas reinhardtii* as an input. It produces QC, differential expression and one self-contained **HTML report** which can be then shared.
 
 As you can see in the scheme below, depending on wether you want to work with the pre-aligned counts matrix, or do a re-alignment (to insert transgene, change genome version), the pipeline can be flexible.
 
@@ -23,6 +23,7 @@ Plasmidsaurus delivery ──┬─ counts (default) ─────────
 - **Workflow:** Snakemake. **Python env:** uv. **R env:** renv. **Command-line tools:** Docker. **Reports:** Quarto.
 - Every step is driven by one `config.yaml` plus one `samplesheet.tsv` per project.
 
+> 💡 Note: as of December 1st 2026 I was informed by the Plasmidsaurus support team that the only reference available for now is the v.5.5 of the genome. Upgrading to v.6.1 rquires realignment.
 ---
 
 ### 1. Requirements
@@ -57,9 +58,9 @@ pheatmap, DT, plotly, yaml, jsonlite, matrixStats, knitr, rmarkdown.
 | Plasmidsaurus BAMs | `bam` | delivery folder on the NAS |
 | FASTQ (`.fastq.gz`) | `fastq` | delivery folder on the NAS |
 | `samplesheet.tsv` | all | written by user (`prefill_samplesheet.py` helps) |
-| Genome FASTA, GTF, STAR index | `bam` / `fastq` | **vault, see §5** |
-| v6.1 gene-name file, v5↔v6 master mapping | all (gene names) | **vault, see §5** |
-| GO annotation (Ensembl Plants IDs) | enrichment | **vault, see §5** |
+| Genome FASTA, GTF, STAR index | `bam` / `fastq` | **vault**, see §5 |
+| v6.1 gene-name file, v5↔v6 master mapping | all (gene names) | **vault**, see §5 |
+| GO annotation (Ensembl Plants IDs) | enrichment | **vault**, see §5 |
 
 ---
 
@@ -72,7 +73,7 @@ make image          # Docker image with the command-line tools (only needed for 
 make test           # synthetic test; report in results_test/report/
 ```
 
-note: reccomended to run _make test_ before working on data to check there are no conflicts or errors. the test is quick and on synthetic data (see §11).
+> 💡 Note: I reccomend to run _make test_ before working on data to check there are no conflicts or errors in a new machine ruunning the pipeline. The test is quick and on synthetic data (see §11).
 
 On Apple Silicon the image is built natively for arm64. If a bioconda package has no arm64 build,
 use `make image PLATFORM=linux/amd64`. It is slower (emulated) but always works.
@@ -82,14 +83,16 @@ use `make image PLATFORM=linux/amd64`. It is slower (emulated) but always works.
 ### 3. Running a project
 
 ```bash
-cp config/config.yaml config/projects/2026-12_myexp.yaml     # edit it
+cp config/config.yaml config/projects/2026-12_myexp.yaml     # edit it manually according to input 
+
 uv run python workflow/scripts/prefill_samplesheet.py \
-    --matrix /Volumes/vault/.../counts.tsv --strip-order --out config/projects/2026-12_myexp.samplesheet.tsv
+    --matrix /Volumes/vault/.../counts.tsv --strip-order --out config/projects/2026-12_myexp.samplesheet.tsv #example to pre-fill a samplesheet
+
 # -> fill strain / treatment / replicate by hand, then point inputs.samplesheet to it
 
 make dryrun CONFIG=config/projects/2026-12_myexp.yaml       # what will run
 make run    CONFIG=config/projects/2026-12_myexp.yaml CORES=4
-make report CONFIG=...                                      # re-render only the report
+make report CONFIG=...                                      # re-render the report
 ```
 
 The report ends up in `<outdir>/report/<project>_report.html`. Everything else is in `<outdir>/`
@@ -102,6 +105,22 @@ The report ends up in `<outdir>/report/<project>_report.html`. Everything else i
 | `bam` | Plasmidsaurus deduplicated BAMs | samtools stats, featureCounts with **our** GTF (+ transgene GTF), MultiQC | another annotation version, or a transgene missing from their reference |
 | `fastq` | raw FASTQ | fastp → STAR (index built from FASTA + GTF + transgenes) → optional UMI dedup → featureCounts, MultiQC | realigning (e.g. to v6.1), new reference |
 
+
+#### For FASTQ files as entry
+
+The overall workflow for the alignment (most samples to upgrade to v.6.1) is detailed below. Note is important to have a Docker image to be able to run STAR and alignment (see §2).
+
+```
+FASTQ ─► fastp ─► star_align ─┐
+FASTQ ─► fastp ─► star_align ─┼─► featureCounts ─► counts.tsv ─► gene names / Ensembl IDs
+  ...      (×6 samples)       │                                        │
+genome + GTF ─► star_index ───┘                                         ▼
+                                     samtools stats ─► MultiQC      DESeq2 ─► GO enrichment
+                                                                       │            │
+                                                                       └──► Quarto report ◄┘
+```
+
+> 💡 Note: this step takes quite a while, sample dependent, but overall alignment is the most time-consuming step. I would reccomend to first do a report with the alignment plasmidsaurus provides and then run the full alignment.
 ---
 
 ### 4. Samplesheet
@@ -247,8 +266,6 @@ Rscript workflow/scripts/fetch_go_ensembl_plants.R <VAULT>/annotations/go_term2g
 Format: TSV with columns `ensembl_gene_id, go_id, go_name` (and optionally `namespace`). KEGG
 (`enrichment.kegg: true`) uses `clusterProfiler::enrichKEGG(organism = "cre")` online.
 
-note: I will raise this issue with the Plasmidsaurus team and patch / ammend this later
-
 ---
 
 ### 11. Testing
@@ -271,3 +288,5 @@ docker/            Dockerfile + environment.yml for the command-line tools
 test/              synthetic data generator, data/, config_test.yaml
 Makefile           setup / image / run / report / test
 ```
+
+Enjoy! 🧬🧪🪴🫧 

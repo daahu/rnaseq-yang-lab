@@ -1,0 +1,228 @@
+STAR version=2.7.11b
+STAR compilation time,server,dir=2026-10-25T19:21:50+0000 :/opt/conda/conda-bld/star_1792955947150/work/source
+##### Command Line:
+STAR --runMode genomeGenerate --runThreadN 8 --genomeDir /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index --genomeFastaFiles /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa --sjdbGTFfile /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genes.gtf --genomeSAindexNbases 12
+##### Initial USER parameters from Command Line:
+###### All USER parameters from Command Line:
+runMode                       genomeGenerate        ~RE-DEFINED
+runThreadN                    8     ~RE-DEFINED
+genomeDir                     /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index     ~RE-DEFINED
+genomeFastaFiles              /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa        ~RE-DEFINED
+sjdbGTFfile                   /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genes.gtf     ~RE-DEFINED
+genomeSAindexNbases           12     ~RE-DEFINED
+##### Finished reading parameters from all sources
+
+##### Final user re-defined parameters-----------------:
+runMode                           genomeGenerate   
+runThreadN                        8
+genomeDir                         /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index
+genomeFastaFiles                  /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa   
+genomeSAindexNbases               12
+sjdbGTFfile                       /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genes.gtf
+
+-------------------------------
+##### Final effective command line:
+STAR   --runMode genomeGenerate      --runThreadN 8   --genomeDir /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index   --genomeFastaFiles /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa      --genomeSAindexNbases 12   --sjdbGTFfile /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genes.gtf
+----------------------------------------
+
+Number of fastq files for each mate = 1
+ParametersSolo: --soloCellFilterType CellRanger2.2 filtering parameters:  3000 0.99 10
+Finished loading and checking parameters
+--genomeDir directory exists and will be overwritten: /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index/
+!!!!! WARNING: Could not move Log.out file from ./Log.out into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index/Log.out. Will keep ./Log.out
+
+Dec 02 14:21:28 ... starting to generate Genome files
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 0  "chromosome_01" chrStart: 0
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 1  "chromosome_02" chrStart: 8388608
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 2  "chromosome_03" chrStart: 17301504
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 3  "chromosome_04" chrStart: 26738688
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 4  "chromosome_05" chrStart: 30932992
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 5  "chromosome_06" chrStart: 34865152
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 6  "chromosome_07" chrStart: 44040192
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 7  "chromosome_08" chrStart: 50593792
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 8  "chromosome_09" chrStart: 55312384
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 9  "chromosome_10" chrStart: 62128128
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 10  "chromosome_11" chrStart: 68943872
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 11  "chromosome_12" chrStart: 73662464
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 12  "chromosome_13" chrStart: 83623936
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 13  "chromosome_14" chrStart: 89128960
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 14  "chromosome_15" chrStart: 93585408
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 15  "chromosome_16" chrStart: 99614720
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 16  "chromosome_17" chrStart: 107741184
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 17  "contig_18" chrStart: 114819072
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 18  "contig_19" chrStart: 115081216
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 19  "contig_20" chrStart: 115343360
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 20  "contig_21" chrStart: 115605504
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 21  "contig_22" chrStart: 115867648
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 22  "contig_23" chrStart: 116129792
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 23  "contig_24" chrStart: 116391936
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 24  "contig_25" chrStart: 116654080
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 25  "contig_26" chrStart: 116916224
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 26  "contig_27" chrStart: 117178368
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 27  "contig_28" chrStart: 117440512
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 28  "contig_29" chrStart: 117702656
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 29  "contig_30" chrStart: 117964800
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 30  "contig_31" chrStart: 118226944
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 31  "contig_32" chrStart: 118489088
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 32  "contig_33" chrStart: 118751232
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 33  "contig_34" chrStart: 119013376
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 34  "contig_35" chrStart: 119275520
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 35  "contig_36" chrStart: 119537664
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 36  "contig_37" chrStart: 119799808
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 37  "contig_38" chrStart: 120061952
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 38  "contig_39" chrStart: 120324096
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 39  "contig_40" chrStart: 120586240
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 40  "contig_41" chrStart: 120848384
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 41  "contig_42" chrStart: 121110528
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 42  "contig_43" chrStart: 121372672
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 43  "contig_44" chrStart: 121634816
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 44  "contig_45" chrStart: 121896960
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 45  "contig_46" chrStart: 122159104
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 46  "contig_47" chrStart: 122421248
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 47  "contig_48" chrStart: 122683392
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 48  "contig_49" chrStart: 122945536
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 49  "contig_50" chrStart: 123207680
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 50  "contig_51" chrStart: 123469824
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 51  "contig_52" chrStart: 123731968
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 52  "contig_53" chrStart: 123994112
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 53  "contig_54" chrStart: 124256256
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 54  "contig_55" chrStart: 124518400
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 55  "contig_56" chrStart: 124780544
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 56  "contig_57" chrStart: 125042688
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 57  "plastome" chrStart: 125304832
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 58  "mitogenome" chrStart: 125566976
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 59  "mating_type_plus" chrStart: 125829120
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 60  "mon-CTP-clo" chrStart: 126353408
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 61  "mon-cyt-clo" chrStart: 126615552
+/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genome.fa : chr # 62  "hygR" chrStart: 126877696
+Chromosome sequence lengths: 
+chromosome_01	8225636
+chromosome_02	8655884
+chromosome_03	9286894
+chromosome_04	4130073
+chromosome_05	3682160
+chromosome_06	8913359
+chromosome_07	6492107
+chromosome_08	4526983
+chromosome_09	6807148
+chromosome_10	6800247
+chromosome_11	4479522
+chromosome_12	9952739
+chromosome_13	5281438
+chromosome_14	4217303
+chromosome_15	5870643
+chromosome_16	8042475
+chromosome_17	6954842
+contig_18	146728
+contig_19	104829
+contig_20	104799
+contig_21	102992
+contig_22	102447
+contig_23	97645
+contig_24	86382
+contig_25	79732
+contig_26	73703
+contig_27	72308
+contig_28	46567
+contig_29	40261
+contig_30	39771
+contig_31	35441
+contig_32	34618
+contig_33	34215
+contig_34	33186
+contig_35	30690
+contig_36	30442
+contig_37	29958
+contig_38	29289
+contig_39	27844
+contig_40	26488
+contig_41	26100
+contig_42	25547
+contig_43	22868
+contig_44	21662
+contig_45	21071
+contig_46	20971
+contig_47	19647
+contig_48	18714
+contig_49	18264
+contig_50	17693
+contig_51	17217
+contig_52	16980
+contig_53	14371
+contig_54	14279
+contig_55	12394
+contig_56	10144
+contig_57	7790
+plastome	205535
+mitogenome	15789
+mating_type_plus	374891
+mon-CTP-clo	2243
+mon-cyt-clo	2246
+hygR	1462
+Genome sequence total length = 114637666
+Genome size with padding = 127139840
+Dec 02 14:21:30 ..... processing annotations GTF
+Processing pGe.sjdbGTFfile=/Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/genes.gtf, found:
+		29085 transcripts
+		264260 exons (non-collapsed)
+		126382 collapsed junctions
+Total junctions: 126382
+Dec 02 14:21:31 ..... finished GTF processing
+
+Estimated genome size with padding and SJs: total=genome+SJ=328139840 = 127139840 + 201000000
+GstrandBit=32
+Number of SA indices: 227045370
+Dec 02 14:21:31 ... starting to sort Suffix Array. This may take a long time...
+Number of chunks: 8;   chunks size limit: 259480416 bytes
+Dec 02 14:21:32 ... sorting Suffix Array chunks and saving them to disk...
+Writing 32196072 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SA_7 ; empty space on disk = 178901136441344 bytes ... done
+Writing 251833160 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SA_1 ; empty space on disk = 178876568305664 bytes ...Writing 257097768 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SA_0 ; empty space on disk = 178871970299904 bytes ...Writing 257350728 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SA_6 ; empty space on disk = 178871970299904 bytes ...Writing 244976176 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SA_3 ; empty space on disk = 178821935398912 bytes ...Writing 258496376 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SA_5 ; empty space on disk = 178778414252032 bytes ...Writing 258993976 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SA_2 ; empty space on disk = 178706069848064 bytes ...Writing 255418704 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SA_4 ; empty space on disk = 178699660951552 bytes ... done
+ done
+ done
+ done
+ done
+ done
+ done
+Dec 02 14:21:58 ... loading chunks from disk, packing SA...
+Dec 02 14:22:01 ... finished generating suffix array
+Dec 02 14:22:01 ... generating Suffix Array index
+Dec 02 14:22:09 ... completed Suffix Array index
+WARNING: long repeat for junction # 32830 : chromosome_04 588434 589691; left shift = 255; right shift = 214
+WARNING: long repeat for junction # 80476 : chromosome_11 1583847 1587623; left shift = 255; right shift = 255
+WARNING: long repeat for junction # 88414 : chromosome_12 4006911 4008752; left shift = 107; right shift = 255
+WARNING: long repeat for junction # 102187 : chromosome_14 747121 748044; left shift = 98; right shift = 255
+WARNING: long repeat for junction # 102188 : chromosome_14 748639 752347; left shift = 255; right shift = 255
+WARNING: long repeat for junction # 102189 : chromosome_14 757302 758225; left shift = 255; right shift = 50
+WARNING: long repeat for junction # 102193 : chromosome_14 760360 761253; left shift = 79; right shift = 255
+WARNING: long repeat for junction # 102194 : chromosome_14 761407 762300; left shift = 255; right shift = 108
+WARNING: long repeat for junction # 102197 : chromosome_14 764860 765783; left shift = 76; right shift = 255
+WARNING: long repeat for junction # 102198 : chromosome_14 765937 766830; left shift = 229; right shift = 255
+WARNING: long repeat for junction # 102199 : chromosome_14 767316 768239; left shift = 255; right shift = 255
+WARNING: long repeat for junction # 102201 : chromosome_14 768406 770223; left shift = 255; right shift = 148
+WARNING: long repeat for junction # 102208 : chromosome_14 771172 772065; left shift = 59; right shift = 255
+WARNING: long repeat for junction # 102209 : chromosome_14 771846 772739; left shift = 255; right shift = 160
+WARNING: long repeat for junction # 102210 : chromosome_14 772087 772980; left shift = 80; right shift = 255
+WARNING: long repeat for junction # 102212 : chromosome_14 773149 774072; left shift = 232; right shift = 255
+WARNING: long repeat for junction # 102216 : chromosome_14 774106 774999; left shift = 255; right shift = 255
+WARNING: long repeat for junction # 102222 : chromosome_14 775064 775957; left shift = 255; right shift = 255
+WARNING: long repeat for junction # 108040 : chromosome_15 4423696 4428292; left shift = 99; right shift = 255
+Dec 02 14:22:09   Finished preparing junctions
+Dec 02 14:22:09 ..... inserting junctions into the genome indices
+Dec 02 14:22:32   Finished SA search: number of new junctions=126382, old junctions=0
+Dec 02 14:22:45   Finished sorting SA indicesL nInd=50552664
+Genome size with junctions=152542622  127139840   25402782
+GstrandBit1=32   GstrandBit=32
+Dec 02 14:22:48   Finished inserting junction indices
+Dec 02 14:22:51   Finished SAi
+Dec 02 14:22:51 ..... finished inserting junctions into genome
+Dec 02 14:22:51 ... writing Genome to disk ...
+Writing 152542622 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//Genome ; empty space on disk = 178265598722048 bytes ... done
+SA size in bytes: 1145091894
+Dec 02 14:22:51 ... writing Suffix Array to disk ...
+Writing 1145091894 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SA ; empty space on disk = 178226103058432 bytes ... done
+Dec 02 14:22:53 ... writing SAindex to disk
+Writing 8 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SAindex ; empty space on disk = 177928350466048 bytes ... done
+Writing 104 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SAindex ; empty space on disk = 177928350466048 bytes ... done
+Writing 97867091 bytes into /Users/marlin2/Desktop/20261201_uvm4_sweet_prot_mon/results/reference/star_index//SAindex ; empty space on disk = 177928350466048 bytes ... done
+Dec 02 14:22:53 ..... finished successfully
+DONE: Genome generation, EXITING

@@ -72,7 +72,11 @@ for (ct in cfg$deg$contrasts) {  # first contrast on a variable sets its referen
 dds <- DESeqDataSetFromMatrix(cts[keep, , drop = FALSE], colData = cd, design = design)
 dds <- DESeq(dds, quiet = TRUE)
 
-vsd <- if (nrow(dds) >= 1000) vst(dds, blind = FALSE) else varianceStabilizingTransformation(dds, blind = FALSE)
+vsd <- tryCatch(vst(dds, blind = FALSE),
+                error = function(e) {
+                  message("vst() not possible (", conditionMessage(e), ") -> varianceStabilizingTransformation()")
+                  varianceStabilizingTransformation(dds, blind = FALSE)
+                })
 norm <- counts(dds, normalized = TRUE)
 
 shrink_lfc <- function(dds, res, ct, method) {
@@ -102,7 +106,7 @@ shrink_lfc <- function(dds, res, ct, method) {
 }
 
 fdr <- cfg$deg$fdr %||% 0.05
-lfc_thr <- cfg$deg$lfc %||% 1
+lfc_thr <- cfg$deg$lfc %||% 0.5
 ann_idx <- match(rownames(dds), ann$gene_id)
 summ <- list()
 dir.create(out_path(cfg, "deseq", "deg"), recursive = TRUE, showWarnings = FALSE)

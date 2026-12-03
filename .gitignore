@@ -21,3 +21,7 @@ analysis/*_cache/
 
 # OS
 .DS_Store
+
+# config files for my local experiments
+config/config_uvm4_mon.yaml
+config/samplesheet_uvm4_mon.tsv
